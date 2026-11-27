@@ -87,9 +87,12 @@ wireguard_systemd_network:
 
 wireguard_keepalive: 25
 
-# Custom options for client configs. Interface options go to [Interface], peer options to [Peer].
-# Lists are joined by ", ", null removes an option. Override per peer with
-# `client_interface_options` / `client_peer_options` (per-peer > global > wireguard_keepalive).
+# Custom options for client configs ([Interface] and [Peer] section).
+# Lists are joined by ", ", null removes an option. Per-peer options win over global ones.
+# PersistentKeepalive is a special case, because it can also be set by `keepalive`.
+# For the client config the most specific one wins:
+#   wireguard_keepalive < wireguard_client_peer_options < peer `keepalive` < peer `client_peer_options`
+# The server only uses `keepalive` / wireguard_keepalive.
 wireguard_client_interface_options: {}
 #  MTU: 1380
 #  DNS: [10.224.0.2, 1.1.1.1]

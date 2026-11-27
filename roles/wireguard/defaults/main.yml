@@ -80,7 +80,11 @@ wireguard_client_interface_options: {}
 #  DNS:
 #    - 10.224.0.2
 #    - 1.1.1.1
-# [Peer] section of the client config (takes precedence over wireguard_keepalive)
+# [Peer] section of the client config.
+# PersistentKeepalive is a special case, because it can also be set by `keepalive`.
+# For the client config the most specific one wins:
+#   wireguard_keepalive < wireguard_client_peer_options < peer `keepalive` < peer `client_peer_options`
+# The server only uses `keepalive` / wireguard_keepalive.
 wireguard_client_peer_options: {}
 #  PersistentKeepalive: 25
 

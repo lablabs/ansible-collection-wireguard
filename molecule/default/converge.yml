@@ -30,12 +30,14 @@
       DNS:
         - 1.1.1.1
         - 8.8.8.8
+    wireguard_client_peer_options:
+      PersistentKeepalive: 15
     wireguard_peers:
-      # user1: global options only
+      # user1: global options only (global PersistentKeepalive beats wireguard_keepalive)
       - name: user1
         allowed_ip: "10.213.213.2"
         publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
-      # user2: legacy keepalive + per-peer DNS override
+      # user2: peer keepalive beats the global PersistentKeepalive + per-peer DNS override
       - name: user2
         allowed_ip: "10.213.213.3/32"
         publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
