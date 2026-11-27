@@ -37,7 +37,6 @@ scenario:
     - syntax
     - dependency
     - create
-    - prepare
     - converge
     - idempotence
     - verify
