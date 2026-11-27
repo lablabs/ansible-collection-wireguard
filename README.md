@@ -1,6 +1,7 @@
 # Wireguard Server Ansible Collection
 
 [![Molecule test](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/molecule.yaml/badge.svg)](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/molecule.yaml)
+[![ansible-lint](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/lint.yml/badge.svg)](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/lint.yml)
 
 [<img src="https://lablabs.io/static/ll-logo.png" width=350px>](https://lablabs.io/)
 
@@ -9,7 +10,7 @@ Wireguard VPN Server Ansible Collection.
 This collection will:
 
 1. Prepare data disk and mount it to the defined mountpoint (playbook name `disk`)
-2. Run SSH and Linux OS haredning tasks  (playbook name `security`)
+2. Run SSH and Linux OS hardening tasks  (playbook name `security`)
 3. Install and configure fail2ban (playbook name `security`)
 4. Install and configure wireguard (playbook name `wireguard`)
 
@@ -23,14 +24,14 @@ This collection will:
 
 - Ubuntu 20.04 LTS (end of standard support)
 - Debian 11 is supported but the system must use `systemd-networkd` networking service instead of `Network Manager`.
-- Rocky Linux 8 may work after Python 3.8+ is installed on the target host (the stock Python 3.6 is too old for `ansible-core` 2.18).
+- Rocky Linux 8 is not tested: its stock Python 3.6 is too old for `ansible-core` 2.18, and the `dnf` module needs system Python bindings, so a newer Python does not help. It may work with `ansible-core` 2.16 or older.
 
 ## How to run Ansible playbooks from this collection
 
 Requires `ansible-core` 2.11 or newer (see `meta/runtime.yml`; CI currently tests with the `ansible` 11.x package, i.e. `ansible-core` 2.18) and the `ansible.utils`, `ansible.posix` and `community.general` collections (included in the `ansible` package).
 
 First make sure your future destination host is up and running and you have an access to SSH Private Key file.
-Prepare the Python prerequisites for Ansible Roles in this Collecion:
+Prepare the Python prerequisites for Ansible Roles in this Collection:
 
 ```bash
 pip install -r requirements.txt
@@ -98,10 +99,13 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
 
 pre-commit run -a     # yamllint and other hooks
+ansible-lint          # same as the ansible-lint workflow, config in .ansible-lint
 molecule test         # needs Docker; select the OS with e.g. `image=ubuntu2204 molecule test`
 ```
 
 Build the collection locally with `ansible-galaxy collection build`. Files that do not belong in the package are listed in `build_ignore` in `galaxy.yml`.
+
+Development tools in `requirements-dev.txt` are pinned and updated by Renovate (`renovate.json`).
 
 ## License
 
