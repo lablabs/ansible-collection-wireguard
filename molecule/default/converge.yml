@@ -52,3 +52,9 @@
           MTU: null
         client_peer_options:
           PersistentKeepalive: 10
+      # "007": a name that YAML would turn into a number must keep its per-peer options
+      - name: "007"
+        allowed_ip: "10.213.213.7"
+        publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+        client_interface_options:
+          DNS: 10.0.0.7

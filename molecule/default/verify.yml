@@ -8,7 +8,7 @@
     - name: Read rendered client configs
       ansible.builtin.slurp:
         src: "{{ clients_dir }}/{{ item }}.conf"
-      loop: [user1, user2, user3]
+      loop: [user1, user2, user3, "007"]
       register: _slurped
 
     # Split every config on [Peer]: first part is [Interface], last part is [Peer]
@@ -56,12 +56,20 @@
           - _netdev_text is search('FriendlyName=user1\n[^\[]*PersistentKeepalive=25$', multiline=True)
           - _netdev_text is search('FriendlyName=user2\n[^\[]*PersistentKeepalive=30$', multiline=True)
           - _netdev_text is search('FriendlyName=user3\n[^\[]*PersistentKeepalive=25$', multiline=True)
+          - _netdev_text is search('FriendlyName=007\n[^\[]*PersistentKeepalive=25$', multiline=True)
           - _netdev_text is not search('PersistentKeepalive=(10|15)$', multiline=True)
       vars:
         _netdev_text: "{{ _netdev.content | b64decode }}"
+
+    - name: Peer named 007 keeps its per-peer options (the name stays a string)
+      ansible.builtin.assert:
+        that:
+          - _iface['007'] is search('^MTU = 1380$', multiline=True)
+          - _iface['007'] is search('^DNS = 10[.]0[.]0[.]7$', multiline=True)
+          - _peer['007'] is search('^PersistentKeepalive = 15$', multiline=True)
 
     - name: Interface options never leak into the [Peer] section
       ansible.builtin.assert:
         that:
           - _peer[item] is not search('^(MTU|DNS) ', multiline=True)
-      loop: [user1, user2, user3]
+      loop: [user1, user2, user3, "007"]
