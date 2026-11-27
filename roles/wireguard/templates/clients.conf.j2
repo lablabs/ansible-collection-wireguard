@@ -1,7 +1,7 @@
-{# Renders a dict of options; lists are joined by ", ", null values are skipped #}
+{# Renders a dict of options; lists are joined by ", ", booleans are written as true/false, null values are skipped #}
 {% macro render_options(options) %}
 {% for key, value in options.items() if value is not none %}
-{{ key }} = {{ value | join(', ') if value is not string and value is iterable else value }}
+{{ key }} = {{ value | lower if value is boolean else (value | join(', ') if value is not string and value is iterable else value) }}
 {% endfor %}
 {% endmacro %}
 #
