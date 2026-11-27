@@ -84,7 +84,7 @@ wireguard_peers:
       MTU: null                       # null drops the option for this peer
 ```
 
-Lists are joined by `, `. See the [role README](roles/wireguard/README.md) for the full variable reference; inputs are validated by `roles/wireguard/meta/argument_specs.yml`.
+Lists are joined by `, `. See the [role README](roles/wireguard/README.md) for the full variable reference. Inputs are validated by `roles/wireguard/meta/argument_specs.yml`, so unknown keys in `wireguard_peers` items are rejected (supported: `name`, `allowed_ip`, `publickey`, `keepalive`, `client_interface_options`, `client_peer_options`) and `keepalive` must be an integer (`0` disables it).
 
 ## Ansible Roles in this collection
 

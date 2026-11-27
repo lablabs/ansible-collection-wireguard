@@ -59,7 +59,7 @@ argument_specs:
       wireguard_keepalive:
         type: int
         default: 25
-        description: Default PersistentKeepalive in seconds, used when not overridden per peer.
+        description: Default PersistentKeepalive in seconds, used when not overridden per peer. Use C(0) to disable it.
       wireguard_client_interface_options:
         type: dict
         default: {}
@@ -94,7 +94,7 @@ argument_specs:
             description: Public key of the peer (44 characters, base64).
           keepalive:
             type: int
-            description: PersistentKeepalive for this peer. Defaults to C(wireguard_keepalive).
+            description: PersistentKeepalive in seconds for this peer, C(0) disables it. Defaults to C(wireguard_keepalive).
           client_interface_options:
             type: dict
             description: Per-peer options for the C([Interface]) section, merged over C(wireguard_client_interface_options).
