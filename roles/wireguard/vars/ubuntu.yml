@@ -1,4 +1,9 @@
 ---
+# Default for Ubuntu releases without a vars/ubuntu-<version>.yml: the WireGuard module is in the kernel
+# and wireguard-dkms is not available (24.04 and later). Releases that still need dkms have their own file.
 _distro_packages:
   - wireguard
 _repo_url: ""
+
+wireguard_packages:
+  - wireguard-tools

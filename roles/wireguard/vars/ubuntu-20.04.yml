@@ -1,0 +1,5 @@
+---
+# Ubuntu 20.04 keeps wireguard-dkms (the default wireguard_packages), as before. Newer releases do not have it.
+_distro_packages:
+  - wireguard
+_repo_url: ""
