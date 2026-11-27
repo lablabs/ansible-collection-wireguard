@@ -5,4 +5,5 @@ ansible==11.2.0
 molecule
 molecule-plugins[docker]
 yamllint
+ansible-lint
 pre-commit

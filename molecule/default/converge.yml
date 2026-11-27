@@ -3,11 +3,11 @@
   hosts: all
   pre_tasks:
     - name: Install Prereqs
-      package:
+      ansible.builtin.package:
         name: iproute
       when: ansible_os_family == 'RedHat'
     - name: Re-read network facts
-      setup:
+      ansible.builtin.setup:
         gather_subset:
           - '!all'
           - '!any'

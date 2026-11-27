@@ -20,7 +20,7 @@
     path: "{{ item }}"
     owner: root
     group: systemd-network
-    mode: 0755
+    mode: '0755'
     state: directory
   loop:
     - "{{ wireguard_dir }}"

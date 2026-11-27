@@ -14,6 +14,7 @@
       umask 077 && wg genkey | tee {{ wireguard_privatekey_path }} | wg pubkey > {{ wireguard_publickey_path }}
     args:
       executable: /bin/bash
+    changed_when: true
     when:
       - not _priv_key.stat.exists
       - wireguard_restore_serverkeys_dir | length == 0
@@ -48,6 +49,7 @@
       umask 077 && wg genpsk | tee {{ wireguard_presharedkey_path }}
     args:
       executable: /bin/bash
+    changed_when: true
     when: not _psk_key.stat.exists
 
   - name: Read presharedkey
@@ -59,7 +61,7 @@
   ansible.builtin.copy:
     content: "{{ item.key }}"
     dest: "{{ item.dest }}"
-    mode: 0600
+    mode: '0600'
   no_log: true
   loop:
     - key: "{{ _pubkey_value.content | b64decode }}"
@@ -79,7 +81,7 @@
   ansible.builtin.template:
     src: "systemd-networkd.conf.j2"
     dest: "{{ wireguard_systemd_path }}/{{ wireguard_interface }}.netdev"
-    mode: 0644
+    mode: '0644'
   vars:
     systemd_config: "{{ wireguard_systemd_netdev + (peers | list) }}"
   notify:
@@ -90,7 +92,7 @@
   ansible.builtin.template:
     src: "systemd-networkd.conf.j2"
     dest: "{{ wireguard_systemd_path }}/{{ wireguard_interface }}.network"
-    mode: 0644
+    mode: '0644'
   vars:
     systemd_config: "{{ wireguard_systemd_network }}"
   notify:

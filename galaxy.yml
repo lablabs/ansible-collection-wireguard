@@ -21,4 +21,5 @@ build_ignore:
   - molecule
   - .pre-commit-config.yaml
   - .yamllint
+  - .ansible-lint
   - requirements-dev.txt

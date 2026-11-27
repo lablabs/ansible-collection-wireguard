@@ -21,7 +21,7 @@
   ansible.builtin.template:
     src: "clients.conf.j2"
     dest: "{{ wireguard_clients_dir }}/{{ item.WireGuardPeer.0 | json_query('FriendlyName') }}.conf"
-    mode: 0644
+    mode: '0644'
   vars:
     server_public_key: "{{ _pubkey_value['content'] | b64decode }}"
     preshared_key: "{{ _pskkey_value['content'] | b64decode }}"

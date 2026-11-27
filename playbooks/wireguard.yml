@@ -5,7 +5,7 @@
   gather_facts: true
 
   roles:
-    - name: wireguard
+    - role: wireguard
 
   post_tasks:
     - name: Install iptables

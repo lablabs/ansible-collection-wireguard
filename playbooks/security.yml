@@ -5,6 +5,6 @@
   gather_facts: true
 
   roles:
-    - name: devsec.hardening.ssh_hardening
-    - name: devsec.hardening.os_hardening
-    - name: robertdebock.roles.fail2ban
+    - role: devsec.hardening.ssh_hardening
+    - role: devsec.hardening.os_hardening
+    - role: robertdebock.roles.fail2ban

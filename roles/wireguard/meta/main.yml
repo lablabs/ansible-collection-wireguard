@@ -5,7 +5,7 @@ galaxy_info:
   namespace: lablabs
   description: Installs Wireguard with systemd integration.
   license: Apache-2.0
-  min_ansible_version: 2.5
+  min_ansible_version: "2.11"
   platforms:
     - name: Ubuntu
       versions:
@@ -29,4 +29,5 @@ galaxy_info:
     - linux
     - vpn
     - wireguard
-  dependencies: []
+
+dependencies: []

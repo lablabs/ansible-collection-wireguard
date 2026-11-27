@@ -1,0 +1,16 @@
+---
+# Development only, listed in galaxy.yml build_ignore
+exclude_paths:
+  - .venv/
+  - .github/
+  - .cbx/
+  - .claude/
+
+skip_list:
+  # Skipped on purpose:
+  # requires_ansible stays >=2.11 so that older ansible-core versions are not excluded
+  - meta-runtime[unsupported-version]
+  # EL 7 and 8 are kept in galaxy_info.platforms, but the Galaxy schema accepts only 6.1, 7.1, 7.2 and all
+  - schema[meta]
+  # Role-internal variables start with "_"
+  - var-naming[no-role-prefix]

@@ -6,12 +6,12 @@
     mode: '0644'
 
 - name: Install EPEL repository
-  ansible.builtin.yum:
+  ansible.builtin.package:
     name: epel-release
     update_cache: true
 
 - name: Install required packages
-  ansible.builtin.yum:
+  ansible.builtin.package:
     name: "{{ wireguard_distro_packages }}"
     state: present
   tags:
