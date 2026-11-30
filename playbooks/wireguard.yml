@@ -49,7 +49,9 @@
         jump: MASQUERADE
         table: nat
         source: "{{ wireguard_address }}"
-        out_interface: "{{ wireguard_out_interface }}"
+        # Defaults to the interface of the default route. Its real name is used, not an altname
+        # (on Rocky Linux 9 it is eth0 and ens5 is only an altname, which iptables ignores).
+        out_interface: "{{ wireguard_out_interface | default(ansible_facts['default_ipv4']['interface']) }}"
 
     - name: Save current state of the firewall in system file
       community.general.iptables_state:
