@@ -25,7 +25,6 @@ This collection will:
 ### Eventually supported but not tested
 
 - Ubuntu 20.04 LTS (end of standard support)
-- Debian 11 is supported but the system must use `systemd-networkd` networking service instead of `Network Manager`.
 - Rocky Linux 8 is not tested: its stock Python 3.6 is too old for `ansible-core` 2.18, and the `dnf` module needs system Python bindings, so a newer Python does not help. It may work with `ansible-core` 2.16 or older.
 
 ## How to run Ansible playbooks from this collection

@@ -1,13 +1,4 @@
 ---
-- name: Add WireGuard repository on buster or earlier
-  ansible.builtin.apt_repository:
-    repo: "deb http://deb.debian.org/debian buster-backports main"
-    state: present
-    update_cache: true
-  when: ansible_distribution_version | int <= 10
-  tags:
-    - wg-install
-
 - name: Install GPG - required to add wireguard key
   ansible.builtin.apt:
     name: "{{ wireguard_distro_packages }}"
