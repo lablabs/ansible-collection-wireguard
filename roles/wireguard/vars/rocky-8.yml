@@ -1,0 +1,9 @@
+---
+# Rocky Linux 8 needs the kmod-wireguard module from ELRepo. Newer releases use vars/rocky.yml
+
+_distro_packages:
+  - systemd-networkd
+
+wireguard_packages:
+  - kmod-wireguard
+  - wireguard-tools

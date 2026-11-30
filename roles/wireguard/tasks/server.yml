@@ -99,6 +99,14 @@
     - Reload systemd
     - Restart systemd-networkd
 
+# Ubuntu enables systemd-networkd on install. Rocky Linux (EPEL package, NetworkManager by default) does not,
+# so wg0 would be missing after a reboot.
+- name: Enable and start systemd-networkd
+  ansible.builtin.service:
+    name: systemd-networkd
+    enabled: true
+    state: started
+
 - name: Download server private key
   ansible.builtin.fetch:
     src: "{{ item }}"

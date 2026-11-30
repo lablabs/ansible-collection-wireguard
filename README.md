@@ -19,6 +19,8 @@ This collection will:
 - Ubuntu 26.04 LTS
 - Ubuntu 24.04 LTS
 - Ubuntu 22.04 LTS
+- Rocky Linux 10
+- Rocky Linux 9
 
 ### Eventually supported but not tested
 

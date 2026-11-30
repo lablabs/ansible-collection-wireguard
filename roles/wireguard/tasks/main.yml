@@ -10,10 +10,15 @@
   vars:
     possible_files:
       - "vars/{{ ansible_distribution | lower }}-{{ ansible_distribution_version }}.yml"
+      - "vars/{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version }}.yml"
       - "vars/{{ ansible_distribution | lower }}.yml"
 
 - name: Include Linux distro specific tasks
-  ansible.builtin.include_tasks: "install/{{ ansible_distribution | lower }}.yml"
+  ansible.builtin.include_tasks: "{{ lookup('first_found', possible_files) }}"
+  vars:
+    possible_files:
+      - "tasks/install/{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version }}.yml"
+      - "tasks/install/{{ ansible_distribution | lower }}.yml"
 
 - name: Create required dirs
   ansible.builtin.file:

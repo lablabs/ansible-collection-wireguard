@@ -30,6 +30,19 @@
       when:
         - ansible_os_family == "RedHat"
 
+    # RHEL 10 and later moved the iptables kernel modules (xt_MASQUERADE) to kernel-modules-extra,
+    # which cloud images do not install. The version must match the running kernel. When a newer kernel
+    # is installed but not booted yet, allow_downgrade makes dnf install the older version beside the newer one
+    # (without it the dnf module reports "ok" and the modules for the running kernel stay missing).
+    - name: Install kernel modules needed by iptables for Redhat family 10 and later
+      ansible.builtin.package:
+        name: "kernel-modules-extra-{{ ansible_kernel }}"
+        state: present
+        allow_downgrade: true
+      when:
+        - ansible_os_family == "RedHat"
+        - ansible_distribution_major_version | int >= 10
+
     - name: Setup MASQUERADE for server access through vpn server
       ansible.builtin.iptables:
         chain: POSTROUTING
