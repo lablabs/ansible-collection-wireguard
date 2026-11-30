@@ -1,0 +1,34 @@
+# Changelog
+
+## 1.0.0
+
+### Added
+
+- Custom client config options, global and per peer: `wireguard_client_interface_options`, `wireguard_client_peer_options`, `client_interface_options`, `client_peer_options`.
+- Input validation (`meta/argument_specs.yml`).
+- Ubuntu 24.04+ support (no `wireguard-dkms`), Ubuntu 26.04 in tests.
+- Rocky Linux 9 and 10 support and tests (`systemd-networkd` from EPEL, `kernel-modules-extra` for iptables on 10).
+- Molecule verification of client configs, `ansible-lint` and build workflows, Renovate.
+
+### Fixed
+
+- Numeric peer names (e.g. `"007"`) stay strings.
+- Molecule workflow paths.
+- The preshared key is no longer printed in the Ansible output (the client configs loop prints only the peer name). Rotate the preshared key if the output of earlier runs was stored or shared.
+- Public key pre-check uses a boolean condition.
+- `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
+- `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
+- MASQUERADE uses the default route interface unless `wireguard_out_interface` is set (an altname such as `ens5` never matched).
+
+### Changed
+
+- **BREAKING:** unknown keys in `wireguard_peers` items are rejected, `keepalive` must be an integer (`0` disables it).
+- **BREAKING:** `devsec.hardening` 8.7.0 → 10.6.0, `ssh_permit_tunnel` must be a quoted string (`"yes"` / `"no"`).
+- Rocky Linux 8 specifics (ELRepo, `kmod-wireguard`) moved to `rocky-8.yml` files, `rocky.yml` is the default for Rocky Linux 9 and later.
+- The built collection no longer contains development files (`build_ignore`).
+- Tests run on ansible-core 2.18, CI actions pinned, tooling modernised.
+
+### Removed
+
+- Rocky Linux 8 and Ubuntu 20.04 from CI (the role still supports them, they are just not tested).
+- **BREAKING:** CentOS 7, Ubuntu 18.04 and Debian 9, 10 and 11 from the supported platforms.
