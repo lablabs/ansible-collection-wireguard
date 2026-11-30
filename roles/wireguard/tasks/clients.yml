@@ -40,6 +40,9 @@
                    {'PersistentKeepalive': _peer_def.keepalive} if _peer_def.keepalive is defined else {},
                    _peer_def.client_peer_options | default({})) }}
   loop: "{{ peers | list }}"
+  # Every item carries the shared preshared key (peers.j2), so only the peer name is printed
+  loop_control:
+    label: "{{ item.WireGuardPeer.0.FriendlyName }}"
   notify:
     - Restart systemd-networkd
 
