@@ -7,6 +7,16 @@
 - name: Include client options check
   ansible.builtin.include_tasks: check_client_options.yml
 
+# There are vars/ and tasks/install/ files for these distributions only
+- name: Check the distribution is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution in ['Ubuntu', 'Rocky']
+    fail_msg: >-
+      The distribution {{ ansible_distribution }} is not supported, the role supports Ubuntu and Rocky Linux only
+      (other Enterprise Linux distributions such as AlmaLinux, RHEL, CentOS Stream or Oracle Linux are not supported).
+    quiet: true
+
 - name: Include OS specific variables
   ansible.builtin.include_vars:
     file: "{{ lookup('first_found', possible_files) }}"

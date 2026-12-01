@@ -36,4 +36,5 @@
 
 - Rocky Linux 8 and Ubuntu 20.04 from CI (the role still supports them, they are just not tested).
 - **BREAKING:** CentOS 7 and Ubuntu 18.04 from the supported platforms.
+- **BREAKING:** only Ubuntu and Rocky Linux are supported, the role fails on AlmaLinux, RHEL, CentOS Stream and Oracle Linux (it has files for Rocky Linux only).
 - **BREAKING:** Debian is not supported (its files are removed). The Debian packages the role installed (`linux-headers-generic`, `wireguard-dkms`) do not exist there.

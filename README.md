@@ -22,6 +22,8 @@ This collection will:
 - Rocky Linux 10
 - Rocky Linux 9
 
+Other distributions are not supported, the role stops with an error. This includes the other Enterprise Linux distributions (AlmaLinux, RHEL, CentOS Stream, Oracle Linux) and Debian.
+
 ### Eventually supported but not tested
 
 - Ubuntu 20.04 LTS (end of standard support)
