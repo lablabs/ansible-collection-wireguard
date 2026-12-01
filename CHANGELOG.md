@@ -32,4 +32,5 @@
 ### Removed
 
 - Rocky Linux 8 and Ubuntu 20.04 from CI (the role still supports them, they are just not tested).
-- **BREAKING:** CentOS 7, Ubuntu 18.04 and Debian 9, 10 and 11 from the supported platforms.
+- **BREAKING:** CentOS 7 and Ubuntu 18.04 from the supported platforms.
+- **BREAKING:** Debian is not supported (its files are removed). The Debian packages the role installed (`linux-headers-generic`, `wireguard-dkms`) do not exist there.

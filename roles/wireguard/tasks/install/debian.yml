@@ -1,6 +1,0 @@
----
-- name: Install GPG - required to add wireguard key
-  ansible.builtin.apt:
-    name: "{{ wireguard_distro_packages }}"
-    update_cache: true
-    state: present
