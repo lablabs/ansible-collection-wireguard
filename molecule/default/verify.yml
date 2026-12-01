@@ -50,6 +50,21 @@
         src: /etc/systemd/network/wg0.netdev
       register: _netdev
 
+    - name: Stat server .netdev and a client config
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/systemd/network/wg0.netdev
+        - "{{ clients_dir }}/user1.conf"
+      register: _stat_secret_files
+
+    - name: Files with keys are not world readable
+      ansible.builtin.assert:
+        that:
+          - _stat_secret_files.results[0].stat.mode == '0640'
+          - _stat_secret_files.results[0].stat.gr_name == 'systemd-network'
+          - _stat_secret_files.results[1].stat.mode == '0600'
+
     - name: Server keepalive is not changed by client options
       ansible.builtin.assert:
         that:

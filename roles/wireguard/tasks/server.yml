@@ -85,7 +85,10 @@
   ansible.builtin.template:
     src: "systemd-networkd.conf.j2"
     dest: "{{ wireguard_systemd_path }}/{{ wireguard_interface }}.netdev"
-    mode: '0644'
+    # Contains the server private key and the preshared key, readable only by root and systemd-networkd
+    owner: root
+    group: systemd-network
+    mode: '0640'
   vars:
     systemd_config: "{{ wireguard_systemd_netdev + (peers | list) }}"
   diff: false

@@ -14,6 +14,7 @@
 
 - Numeric peer names (e.g. `"007"`, or an unquoted `42`) keep their per-peer client options.
 - Molecule workflow paths.
+- Files with keys are no longer world readable: the server `.netdev` is `root:systemd-network` `0640` and the client configs are `0600`.
 - The preshared key is no longer printed in the Ansible output, not even with `-v` or `--diff`.
 - Public key pre-check uses a boolean condition.
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
