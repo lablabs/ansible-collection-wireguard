@@ -62,6 +62,17 @@
       when:
         - ansible_os_family == "RedHat"
 
+    # The service is started, but the daemon needs a moment before it accepts changes
+    - name: Wait for firewalld to run
+      ansible.builtin.command: firewall-cmd --state
+      register: _firewalld_state
+      until: _firewalld_state.rc == 0
+      retries: 15
+      delay: 2
+      changed_when: false
+      when:
+        - ansible_os_family == "RedHat"
+
     - name: Open the WireGuard port in firewalld
       ansible.posix.firewalld:
         port: "{{ wireguard_port }}/udp"
