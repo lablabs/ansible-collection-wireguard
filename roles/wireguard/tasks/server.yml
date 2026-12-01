@@ -24,6 +24,7 @@
       src: "{{ wireguard_restore_serverkeys_dir }}"
       dest: "{{ wireguard_dir }}"
       mode: '0644'
+    diff: false
     when:
       - not _priv_key.stat.exists
       - wireguard_restore_serverkeys_dir | length > 0
@@ -37,6 +38,7 @@
     ansible.builtin.slurp:
       src: "{{ wireguard_privatekey_path }}"
     register: _privkey_value
+    no_log: true
 
   - name: Test if preshared key is already present
     ansible.builtin.stat:
@@ -46,7 +48,7 @@
   - name: Generate WireGuard preshared key
     ansible.builtin.shell: |
       set -o pipefail
-      umask 077 && wg genpsk | tee {{ wireguard_presharedkey_path }}
+      umask 077 && wg genpsk > {{ wireguard_presharedkey_path }}
     args:
       executable: /bin/bash
     changed_when: true
@@ -56,6 +58,7 @@
     ansible.builtin.slurp:
       src: "{{ wireguard_presharedkey_path }}"
     register: _pskkey_value
+    no_log: true
 
 - name: Distribute keys
   ansible.builtin.copy:
@@ -76,6 +79,7 @@
 - name: Create peers variable from template
   ansible.builtin.set_fact:
     peers: "{{ lookup('template', 'templates/peers.j2') | from_yaml }}"
+  no_log: true
 
 - name: Copy .netdev profiles
   ansible.builtin.template:
@@ -84,6 +88,7 @@
     mode: '0644'
   vars:
     systemd_config: "{{ wireguard_systemd_netdev + (peers | list) }}"
+  diff: false
   notify:
     - Reload systemd
     - Restart systemd-networkd

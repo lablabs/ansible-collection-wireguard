@@ -14,7 +14,7 @@
 
 - Numeric peer names (e.g. `"007"`, or an unquoted `42`) keep their per-peer client options.
 - Molecule workflow paths.
-- The preshared key is no longer printed in the Ansible output (the client configs loop prints only the peer name). Rotate the preshared key if the output of earlier runs was stored or shared.
+- The preshared key is no longer printed in the Ansible output, not even with `-v` or `--diff`.
 - Public key pre-check uses a boolean condition.
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
 - `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
