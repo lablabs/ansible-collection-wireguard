@@ -4,6 +4,9 @@
   ansible.builtin.include_tasks: pre_check.yml
   when: run_publickey_pre_check | bool
 
+- name: Include client options check
+  ansible.builtin.include_tasks: check_client_options.yml
+
 - name: Include OS specific variables
   ansible.builtin.include_vars:
     file: "{{ lookup('first_found', possible_files) }}"
