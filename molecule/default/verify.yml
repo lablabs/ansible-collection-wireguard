@@ -91,6 +91,29 @@
           - _iface['42'] is search('^DNS = 10[.]0[.]0[.]42$', multiline=True)
           - _peer['42'] is search('^PersistentKeepalive = 99$', multiline=True)
 
+    - name: The client options check rejects an option repeated in another case
+      block:
+        - name: Run the client options check with persistentkeepalive
+          ansible.builtin.include_role:
+            name: wireguard
+            tasks_from: check_client_options
+          vars:
+            wireguard_peers:
+              - name: Bad
+                allowed_ip: "10.213.213.9"
+                publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+                client_peer_options:
+                  persistentkeepalive: 10
+
+        - name: Fail when the client options check accepted the repeated option
+          ansible.builtin.fail:
+            msg: the client options check accepted persistentkeepalive next to PersistentKeepalive
+      rescue:
+        - name: The failure comes from the case check
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result | to_json is search('more than one case')
+
     - name: Interface options never leak into the [Peer] section
       ansible.builtin.assert:
         that:

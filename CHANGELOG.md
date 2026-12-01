@@ -5,7 +5,7 @@
 ### Added
 
 - Custom client config options, global and per peer: `wireguard_client_interface_options`, `wireguard_client_peer_options`, `client_interface_options`, `client_peer_options`.
-- Input validation (`meta/argument_specs.yml`).
+- Input validation (`meta/argument_specs.yml`), client options that repeat an option in another case (`persistentkeepalive` and `PersistentKeepalive`) are rejected.
 - Ubuntu 24.04+ support (no `wireguard-dkms`), Ubuntu 26.04 in tests.
 - Rocky Linux 9 and 10 support and tests (`systemd-networkd` from EPEL, `kernel-modules-extra` for iptables on 10).
 - Molecule verification of client configs, `ansible-lint` and build workflows, Renovate.

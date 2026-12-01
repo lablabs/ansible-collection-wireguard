@@ -26,3 +26,24 @@
     _interface_options: "{{ wireguard_client_interface_options | combine(item.client_interface_options | default({})) }}"
     _peer_options: "{{ wireguard_client_peer_options | combine(item.client_peer_options | default({})) }}"
   with_items: "{{ wireguard_peers }}"
+
+# WireGuard reads option names case-insensitively, but the options are merged case-sensitively.
+# `persistentkeepalive` next to `PersistentKeepalive` would render both lines, so every option has to be
+# written in one spelling in all layers. PersistentKeepalive of the [Peer] section is set by the role as well.
+# (`unique` ignores case by default, so case_sensitive=true is needed to see the different spellings.)
+- name: Check client option keys are not repeated in another case
+  ansible.builtin.assert:
+    that:
+      - _interface_keys | unique(case_sensitive=true) | length == _interface_keys | map('lower') | unique | length
+      - _peer_keys | unique(case_sensitive=true) | length == _peer_keys | map('lower') | unique | length
+    fail_msg: >-
+      client options of peer {{ item.name }} contain the same option in more than one case
+      (for example persistentkeepalive and PersistentKeepalive), use one spelling everywhere.
+  vars:
+    _interface_keys: >-
+      {{ (wireguard_client_interface_options.keys() | list)
+         + ((item.client_interface_options | default({})).keys() | list) }}
+    _peer_keys: >-
+      {{ ['PersistentKeepalive'] + (wireguard_client_peer_options.keys() | list)
+         + ((item.client_peer_options | default({})).keys() | list) }}
+  with_items: "{{ wireguard_peers }}"
