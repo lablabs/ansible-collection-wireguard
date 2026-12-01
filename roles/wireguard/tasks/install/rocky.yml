@@ -1,6 +1,5 @@
 ---
-# Default for Rocky Linux 9 and later: WireGuard is in the kernel, no ELRepo needed.
-# Rocky Linux 8 has its own file.
+# Rocky Linux 9 and later: WireGuard is in the kernel, no ELRepo needed.
 - name: Install EPEL repository
   ansible.builtin.dnf:
     name: epel-release

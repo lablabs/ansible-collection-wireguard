@@ -11,10 +11,11 @@
 - name: Check the distribution is supported
   ansible.builtin.assert:
     that:
-      - ansible_distribution in ['Ubuntu', 'Rocky']
+      - ansible_distribution == 'Ubuntu' or (ansible_distribution == 'Rocky' and ansible_distribution_major_version | int >= 9)
     fail_msg: >-
-      The distribution {{ ansible_distribution }} is not supported, the role supports Ubuntu and Rocky Linux only
-      (other Enterprise Linux distributions such as AlmaLinux, RHEL, CentOS Stream or Oracle Linux are not supported).
+      The distribution {{ ansible_distribution }} {{ ansible_distribution_version }} is not supported, the role supports Ubuntu
+      and Rocky Linux 9 and later only (other Enterprise Linux distributions such as AlmaLinux, RHEL, CentOS Stream or
+      Oracle Linux, and Rocky Linux 8, are not supported).
     quiet: true
 
 - name: Include OS specific variables
@@ -23,14 +24,12 @@
   vars:
     possible_files:
       - "vars/{{ ansible_distribution | lower }}-{{ ansible_distribution_version }}.yml"
-      - "vars/{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version }}.yml"
       - "vars/{{ ansible_distribution | lower }}.yml"
 
 - name: Include Linux distro specific tasks
   ansible.builtin.include_tasks: "{{ lookup('first_found', possible_files) }}"
   vars:
     possible_files:
-      - "tasks/install/{{ ansible_distribution | lower }}-{{ ansible_distribution_major_version }}.yml"
       - "tasks/install/{{ ansible_distribution | lower }}.yml"
 
 - name: Create required dirs

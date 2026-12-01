@@ -47,7 +47,7 @@ wireguard_repo_url: "{{ _repo_url }}"
 wireguard_distro_packages: "{{ _distro_packages }}"
 
 # Default depends on the distribution: wireguard-tools on Ubuntu 24.04 and later and Rocky Linux 9 and later,
-# kmod-wireguard and wireguard-tools on Rocky Linux 8, wireguard-dkms and wireguard-tools on Ubuntu 20.04 and 22.04.
+# wireguard-dkms and wireguard-tools on Ubuntu 20.04 and 22.04.
 # Set it to override the default.
 wireguard_packages: "{{ _wireguard_packages }}"
 
