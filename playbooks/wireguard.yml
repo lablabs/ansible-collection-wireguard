@@ -8,11 +8,14 @@
     - role: wireguard
 
   post_tasks:
+    # Debian family: iptables rules, saved by iptables-persistent
     - name: Install iptables
       ansible.builtin.package:
         name:
           - iptables
         state: present
+      when:
+        - ansible_os_family == "Debian"
 
     - name: Install iptables-persistent for Debian family
       ansible.builtin.package:
@@ -22,27 +25,6 @@
       when:
         - ansible_os_family == "Debian"
 
-    - name: Install iptables-persistent for Redhat family
-      ansible.builtin.package:
-        name:
-          - iptables-services
-        state: present
-      when:
-        - ansible_os_family == "RedHat"
-
-    # RHEL 10 and later moved the iptables kernel modules (xt_MASQUERADE) to kernel-modules-extra,
-    # which cloud images do not install. The version must match the running kernel. When a newer kernel
-    # is installed but not booted yet, allow_downgrade makes dnf install the older version beside the newer one
-    # (without it the dnf module reports "ok" and the modules for the running kernel stay missing).
-    - name: Install kernel modules needed by iptables for Redhat family 10 and later
-      ansible.builtin.package:
-        name: "kernel-modules-extra-{{ ansible_kernel }}"
-        state: present
-        allow_downgrade: true
-      when:
-        - ansible_os_family == "RedHat"
-        - ansible_distribution_major_version | int >= 10
-
     - name: Setup MASQUERADE for server access through vpn server
       ansible.builtin.iptables:
         chain: POSTROUTING
@@ -50,22 +32,54 @@
         table: nat
         source: "{{ wireguard_address }}"
         # Defaults to the interface of the default route. Its real name is used, not an altname
-        # (on Rocky Linux 9 it is eth0 and ens5 is only an altname, which iptables ignores).
+        # (an altname such as ens5 never matches, the rule is accepted but does nothing).
         out_interface: "{{ wireguard_out_interface | default(ansible_facts['default_ipv4']['interface']) }}"
+      when:
+        - ansible_os_family == "Debian"
 
-    # iptables-persistent (Debian family) loads /etc/iptables/rules.v4, iptables.service (Redhat family) loads /etc/sysconfig/iptables
+    # iptables-persistent loads /etc/iptables/rules.v4 after a reboot
     - name: Save current state of the firewall in system file
       community.general.iptables_state:
         state: saved
-        path: "{{ '/etc/sysconfig/iptables' if ansible_os_family == 'RedHat' else '/etc/iptables/rules.v4' }}"
+        path: /etc/iptables/rules.v4
+      when:
+        - ansible_os_family == "Debian"
 
-    # Only enabled, not started: the package ships a default /etc/sysconfig/iptables that rejects everything except SSH
-    # and forwarding, which is why it has to be replaced by the saved state above before the service first runs.
-    - name: Enable iptables service to restore the saved rules after a reboot
+    # Redhat family: firewalld. It is the firewall of the distribution and it conflicts with iptables.service,
+    # so iptables-services would never start after a reboot. The rules are stored by firewalld itself (permanent).
+    - name: Install firewalld
+      ansible.builtin.package:
+        name: firewalld
+        state: present
+      when:
+        - ansible_os_family == "RedHat"
+
+    - name: Enable and start firewalld
       ansible.builtin.service:
-        name: iptables
+        name: firewalld
         enabled: true
-      when: ansible_os_family == "RedHat"
+        state: started
+      when:
+        - ansible_os_family == "RedHat"
+
+    - name: Open the WireGuard port in firewalld
+      ansible.posix.firewalld:
+        port: "{{ wireguard_port }}/udp"
+        permanent: true
+        immediate: true
+        state: enabled
+      when:
+        - ansible_os_family == "RedHat"
+
+    # Masquerade of the default zone (the traffic of wg0 is handled by the default zone, because wg0 is not in a zone)
+    - name: Setup MASQUERADE for server access through vpn server in firewalld
+      ansible.posix.firewalld:
+        masquerade: true
+        permanent: true
+        immediate: true
+        state: enabled
+      when:
+        - ansible_os_family == "RedHat"
 
     - name: Setup ipv4 IP forward
       ansible.posix.sysctl:

@@ -7,7 +7,7 @@
 - Custom client config options, global and per peer: `wireguard_client_interface_options`, `wireguard_client_peer_options`, `client_interface_options`, `client_peer_options`.
 - Input validation (`meta/argument_specs.yml`), client options that repeat an option in another case (`persistentkeepalive` and `PersistentKeepalive`) are rejected.
 - Ubuntu 24.04+ support (no `wireguard-dkms`), Ubuntu 26.04 in tests.
-- Rocky Linux 9 and 10 support and tests (`systemd-networkd` from EPEL, `kernel-modules-extra` for iptables on 10).
+- Rocky Linux 9 and 10 support and tests.
 - Molecule verification of client configs, `ansible-lint` and build workflows, Renovate.
 
 ### Fixed
@@ -19,7 +19,7 @@
 - Public key pre-check uses a boolean condition.
 - `wireguard_packages` set by the user is used again, the distribution files no longer override it (they did on Ubuntu 24.04+ and Rocky Linux).
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
-- The MASQUERADE rule is kept after a reboot on Rocky Linux (the rules are saved to `/etc/sysconfig/iptables` and `iptables.service` is enabled).
+- On Rocky Linux the WireGuard port is opened and masquerade is enabled in firewalld (permanent), so they survive a reboot. `iptables-services` is not used there, because it conflicts with firewalld. Ubuntu keeps iptables-persistent.
 - `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
 - MASQUERADE uses the default route interface unless `wireguard_out_interface` is set (an altname such as `ens5` never matched).
 
@@ -34,7 +34,7 @@
 
 ### Removed
 
-- Rocky Linux 8 and Ubuntu 20.04 from CI (the role still supports them, they are just not tested).
+- Ubuntu 20.04 from CI (the role still supports it, it is just not tested).
 - **BREAKING:** CentOS 7 and Ubuntu 18.04 from the supported platforms.
 - **BREAKING:** only Ubuntu and Rocky Linux are supported, the role fails on AlmaLinux, RHEL, CentOS Stream and Oracle Linux (it has files for Rocky Linux only).
 - **BREAKING:** Debian is not supported (its files are removed). The Debian packages the role installed (`linux-headers-generic`, `wireguard-dkms`) do not exist there.
