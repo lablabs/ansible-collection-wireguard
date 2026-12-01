@@ -53,10 +53,19 @@
         # (on Rocky Linux 9 it is eth0 and ens5 is only an altname, which iptables ignores).
         out_interface: "{{ wireguard_out_interface | default(ansible_facts['default_ipv4']['interface']) }}"
 
+    # iptables-persistent (Debian family) loads /etc/iptables/rules.v4, iptables.service (Redhat family) loads /etc/sysconfig/iptables
     - name: Save current state of the firewall in system file
       community.general.iptables_state:
         state: saved
-        path: /etc/iptables/rules.v4
+        path: "{{ '/etc/sysconfig/iptables' if ansible_os_family == 'RedHat' else '/etc/iptables/rules.v4' }}"
+
+    # Only enabled, not started: the package ships a default /etc/sysconfig/iptables that rejects everything except SSH
+    # and forwarding, which is why it has to be replaced by the saved state above before the service first runs.
+    - name: Enable iptables service to restore the saved rules after a reboot
+      ansible.builtin.service:
+        name: iptables
+        enabled: true
+      when: ansible_os_family == "RedHat"
 
     - name: Setup ipv4 IP forward
       ansible.posix.sysctl:

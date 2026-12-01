@@ -19,6 +19,7 @@
 - Public key pre-check uses a boolean condition.
 - `wireguard_packages` set by the user is used again, the distribution files no longer override it (they did on Ubuntu 24.04+ and Rocky Linux).
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
+- The MASQUERADE rule is kept after a reboot on Rocky Linux (the rules are saved to `/etc/sysconfig/iptables` and `iptables.service` is enabled).
 - `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
 - MASQUERADE uses the default route interface unless `wireguard_out_interface` is set (an altname such as `ens5` never matched).
 
