@@ -12,7 +12,7 @@
 
 ### Fixed
 
-- Numeric peer names (e.g. `"007"`) stay strings.
+- Numeric peer names (e.g. `"007"`, or an unquoted `42`) keep their per-peer client options.
 - Molecule workflow paths.
 - The preshared key is no longer printed in the Ansible output (the client configs loop prints only the peer name). Rotate the preshared key if the output of earlier runs was stored or shared.
 - Public key pre-check uses a boolean condition.

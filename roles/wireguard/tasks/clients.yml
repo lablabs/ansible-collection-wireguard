@@ -25,8 +25,9 @@
   vars:
     server_public_key: "{{ _pubkey_value['content'] | b64decode }}"
     preshared_key: "{{ _pskkey_value['content'] | b64decode }}"
-    # Definition of the current peer from wireguard_peers (carries per-peer client options)
-    _peer_def: "{{ wireguard_peers | selectattr('name', 'equalto', item.WireGuardPeer.0.FriendlyName) | first | default({}) }}"
+    # Definition of the current peer from wireguard_peers (carries per-peer client options).
+    # FriendlyName is always a string, but YAML reads an unquoted name like 42 as an int, so compare as strings.
+    _peer_def: "{{ wireguard_peers[(wireguard_peers | map(attribute='name') | map('string') | list).index(item.WireGuardPeer.0.FriendlyName)] }}"
     # Precedence of client options: per-peer > global > role defaults
     _client_interface_options: >-
       {{ wireguard_client_interface_options
