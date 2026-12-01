@@ -5,5 +5,5 @@ _distro_packages:
   - wireguard
 _repo_url: ""
 
-wireguard_packages:
+_wireguard_packages:
   - wireguard-tools

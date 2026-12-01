@@ -17,6 +17,7 @@
 - Files with keys are no longer world readable: the server `.netdev` is `root:systemd-network` `0640` and the client configs are `0600`.
 - The preshared key is no longer printed in the Ansible output, not even with `-v` or `--diff`.
 - Public key pre-check uses a boolean condition.
+- `wireguard_packages` set by the user is used again, the distribution files no longer override it (they did on Ubuntu 24.04+ and Rocky Linux).
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
 - `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
 - MASQUERADE uses the default route interface unless `wireguard_out_interface` is set (an altname such as `ens5` never matched).
@@ -25,6 +26,7 @@
 
 - **BREAKING:** unknown keys in `wireguard_peers` items are rejected, `keepalive` must be an integer (`0` disables it).
 - **BREAKING:** `devsec.hardening` 8.7.0 → 10.6.0, `ssh_permit_tunnel` must be a quoted string (`"yes"` / `"no"`).
+- The default of `wireguard_packages` depends on the distribution (`wireguard-tools` on Ubuntu 24.04+ and Rocky Linux 9+, `kmod-wireguard` on Rocky Linux 8, `wireguard-dkms` on Ubuntu 20.04 and 22.04).
 - Rocky Linux 8 specifics (ELRepo, `kmod-wireguard`) moved to `rocky-8.yml` files, `rocky.yml` is the default for Rocky Linux 9 and later.
 - The built collection no longer contains development files (`build_ignore`).
 - Tests run on ansible-core 2.18, CI actions pinned, tooling modernised.

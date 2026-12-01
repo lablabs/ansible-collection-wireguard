@@ -29,9 +29,8 @@ wireguard_systemd_path: /etc/systemd/network
 wireguard_repo_url: "{{ _repo_url }}"
 wireguard_distro_packages: "{{ _distro_packages }}"
 
-wireguard_packages:
-  - wireguard-dkms
-  - wireguard-tools
+# Default depends on the distribution (vars/<distro>.yml), set wireguard_packages to override it.
+wireguard_packages: "{{ _wireguard_packages }}"
 
 # The default port WireGuard will listen if not specified otherwise.
 wireguard_port: 51820

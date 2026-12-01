@@ -1,8 +1,6 @@
 ---
-# Default for Rocky Linux 9 and later: WireGuard is in the kernel, wireguard-tools is in AppStream
-# and systemd-networkd comes from EPEL. Rocky Linux 8 has its own file.
 _distro_packages:
   - systemd-networkd
 
-wireguard_packages:
+_wireguard_packages:
   - wireguard-tools

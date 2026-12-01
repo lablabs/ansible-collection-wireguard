@@ -4,6 +4,6 @@
 _distro_packages:
   - systemd-networkd
 
-wireguard_packages:
+_wireguard_packages:
   - kmod-wireguard
   - wireguard-tools
