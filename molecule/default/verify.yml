@@ -1,10 +1,169 @@
 ---
-# This is an example playbook to execute Ansible tests.
-
 - name: Verify
   hosts: all
   gather_facts: false
+  vars:
+    clients_dir: /data/wireguard/clients
   tasks:
-  - name: Example assertion
-    assert:
-      that: true
+    - name: Read rendered client configs
+      ansible.builtin.slurp:
+        src: "{{ clients_dir }}/{{ item }}.conf"
+      loop: [user1, user2, user3, "007", "42"]
+      register: _slurped
+
+    # Split every config on [Peer]: first part is [Interface], last part is [Peer]
+    - name: Split client configs into sections
+      ansible.builtin.set_fact:
+        _names: "{{ _slurped.results | map(attribute='item') | list }}"
+        _texts: "{{ _slurped.results | map(attribute='content') | map('b64decode') | list }}"
+
+    - name: Build per-user section lookup
+      ansible.builtin.set_fact:
+        _iface: "{{ dict(_names | zip(_texts | map('split', '[Peer]') | map('first'))) }}"
+        _peer: "{{ dict(_names | zip(_texts | map('split', '[Peer]') | map('last'))) }}"
+
+    - name: User1 gets global options
+      ansible.builtin.assert:
+        that:
+          - _iface.user1 is search('^MTU = 1380$', multiline=True)
+          - _iface.user1 is search('^DNS = 1[.]1[.]1[.]1, 8[.]8[.]8[.]8$', multiline=True)
+          - _peer.user1 is search('^PersistentKeepalive = 15$', multiline=True)
+
+    - name: User2 overrides DNS, keeps global MTU, peer keepalive beats the global PersistentKeepalive
+      ansible.builtin.assert:
+        that:
+          - _iface.user2 is search('^MTU = 1380$', multiline=True)
+          - _iface.user2 is search('^DNS = 10[.]0[.]0[.]53$', multiline=True)
+          - _iface.user2 is not search('8[.]8[.]8[.]8')
+          - _peer.user2 is search('^PersistentKeepalive = 30$', multiline=True)
+
+    - name: User3 drops MTU (null) and per-peer PersistentKeepalive beats the global one
+      ansible.builtin.assert:
+        that:
+          - _iface.user3 is not search('^MTU', multiline=True)
+          - _iface.user3 is search('^DNS = 1[.]1[.]1[.]1, 8[.]8[.]8[.]8$', multiline=True)
+          - _peer.user3 is search('^PersistentKeepalive = 10$', multiline=True)
+
+    # Client options must never reach the server: the .netdev keeps keepalive / wireguard_keepalive
+    - name: Read server .netdev
+      ansible.builtin.slurp:
+        src: /etc/systemd/network/wg0.netdev
+      register: _netdev
+
+    - name: Stat server .netdev and a client config
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      loop:
+        - /etc/systemd/network/wg0.netdev
+        - "{{ clients_dir }}/user1.conf"
+      register: _stat_secret_files
+
+    - name: Files with keys are not world readable
+      ansible.builtin.assert:
+        that:
+          - _stat_secret_files.results[0].stat.mode == '0640'
+          - _stat_secret_files.results[0].stat.gr_name == 'systemd-network'
+          - _stat_secret_files.results[1].stat.mode == '0600'
+
+    - name: Server keepalive is not changed by client options
+      ansible.builtin.assert:
+        that:
+          - _netdev_text is search('FriendlyName=user1\n[^\[]*PersistentKeepalive=25$', multiline=True)
+          - _netdev_text is search('FriendlyName=user2\n[^\[]*PersistentKeepalive=30$', multiline=True)
+          - _netdev_text is search('FriendlyName=user3\n[^\[]*PersistentKeepalive=25$', multiline=True)
+          - _netdev_text is search('FriendlyName=007\n[^\[]*PersistentKeepalive=25$', multiline=True)
+          - _netdev_text is search('FriendlyName=42\n[^\[]*PersistentKeepalive=99$', multiline=True)
+          - _netdev_text is not search('PersistentKeepalive=(10|15)$', multiline=True)
+      vars:
+        _netdev_text: "{{ _netdev.content | b64decode }}"
+
+    - name: Peer named 007 keeps its per-peer options (the name stays a string)
+      ansible.builtin.assert:
+        that:
+          - _iface['007'] is search('^MTU = 1380$', multiline=True)
+          - _iface['007'] is search('^DNS = 10[.]0[.]0[.]7$', multiline=True)
+          - _peer['007'] is search('^PersistentKeepalive = 15$', multiline=True)
+
+    - name: Peer named 42 (an int in YAML) keeps its per-peer options
+      ansible.builtin.assert:
+        that:
+          - _iface['42'] is search('^MTU = 1380$', multiline=True)
+          - _iface['42'] is search('^DNS = 10[.]0[.]0[.]42$', multiline=True)
+          - _peer['42'] is search('^PersistentKeepalive = 99$', multiline=True)
+
+    - name: The client options check rejects an option repeated in another case
+      block:
+        - name: Run the client options check with persistentkeepalive
+          ansible.builtin.include_role:
+            name: wireguard
+            tasks_from: check_client_options
+          vars:
+            wireguard_peers:
+              - name: Bad
+                allowed_ip: "10.213.213.9"
+                publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+                client_peer_options:
+                  persistentkeepalive: 10
+
+        - name: Fail when the client options check accepted the repeated option
+          ansible.builtin.fail:
+            msg: the client options check accepted persistentkeepalive next to PersistentKeepalive
+      rescue:
+        - name: The failure comes from the case check
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result | to_json is search('more than one case')
+
+    - name: Interface options never leak into the [Peer] section
+      ansible.builtin.assert:
+        that:
+          - _peer[item] is not search('^(MTU|DNS) ', multiline=True)
+      loop: [user1, user2, user3, "007", "42"]
+
+    # Client options must not override keys generated by the role, the client options check has to reject them
+    - name: The client options check rejects a generated key in client options
+      block:
+        - name: Run the client options check with Endpoint in client_peer_options
+          ansible.builtin.include_role:
+            name: wireguard
+            tasks_from: check_client_options
+          vars:
+            wireguard_peers:
+              - name: Bad
+                allowed_ip: "10.213.213.9"
+                publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+                client_peer_options:
+                  Endpoint: other.example.com:51820
+
+        - name: Fail when the client options check accepted the generated key
+          ansible.builtin.fail:
+            msg: the client options check accepted Endpoint in client_peer_options
+      rescue:
+        - name: The failure comes from the generated key check
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result | to_json is search('must not set')
+
+    - name: The client options check rejects a dictionary as an option value
+      block:
+        - name: Run the client options check with a dictionary value
+          ansible.builtin.include_role:
+            name: wireguard
+            tasks_from: check_client_options
+          vars:
+            wireguard_peers:
+              - name: Bad
+                allowed_ip: "10.213.213.9"
+                publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+                client_interface_options:
+                  DNS:
+                    a: 1
+
+        - name: Fail when the client options check accepted the dictionary value
+          ansible.builtin.fail:
+            msg: the client options check accepted a dictionary as an option value
+      rescue:
+        - name: The failure comes from the option value check
+          ansible.builtin.assert:
+            that:
+              - ansible_failed_result | to_json is search('must not set')

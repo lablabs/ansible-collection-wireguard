@@ -9,9 +9,17 @@ description: Wireguard Server Ansible Collection.
 license_file: LICENSE
 tags: [wireguard, vpn, system, linux, security, networking]
 dependencies:
-  devsec.hardening: "8.7.0"
+  devsec.hardening: "10.6.0"
   robertdebock.roles: "1.10.6"
 repository: https://github.com/lablabs/ansible-collection-wireguard
 documentation: https://github.com/lablabs/ansible-collection-wireguard
 homepage: https://www.lablabs.io
 issues: https://github.com/lablabs/ansible-collection-wireguard/issues
+# Tracked files that must not end up in the built collection tarball
+build_ignore:
+  - .github
+  - molecule
+  - .pre-commit-config.yaml
+  - .yamllint
+  - .ansible-lint
+  - requirements-dev.txt

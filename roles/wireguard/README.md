@@ -46,9 +46,10 @@ wireguard_systemd_path: /etc/systemd/network
 wireguard_repo_url: "{{ _repo_url }}"
 wireguard_distro_packages: "{{ _distro_packages }}"
 
-wireguard_packages:
-  - wireguard-dkms
-  - wireguard-tools
+# Default depends on the distribution: wireguard-tools on Ubuntu 24.04 and later and Rocky Linux 9 and later,
+# wireguard-dkms and wireguard-tools on Ubuntu 20.04 and 22.04.
+# Set it to override the default.
+wireguard_packages: "{{ _wireguard_packages }}"
 
 # The default port WireGuard will listen if not specified otherwise.
 wireguard_port: 51820
@@ -87,6 +88,18 @@ wireguard_systemd_network:
 
 wireguard_keepalive: 25
 
+# Custom options for client configs ([Interface] and [Peer] section).
+# Lists are joined by ", ", null removes an option. Per-peer options win over global ones.
+# PersistentKeepalive is a special case, because it can also be set by `keepalive`.
+# For the client config the most specific one wins:
+#   wireguard_keepalive < wireguard_client_peer_options < peer `keepalive` < peer `client_peer_options`
+# The server only uses `keepalive` / wireguard_keepalive.
+wireguard_client_interface_options: {}
+#  MTU: 1380
+#  DNS: [10.224.0.2, 1.1.1.1]
+wireguard_client_peer_options: {}
+#  PersistentKeepalive: 25
+
 # Additional IPs allowed to Wireguard
 # (Following list of IPs will be added to Wireguard AllowedIPs)
 wireguard_additional_routes: []
@@ -99,6 +112,8 @@ wireguard_peers: []
 #   allowed_ip: "10.213.213.3/32"
 #   publickey: "000000000000000000"
 #   keepalive: 30
+#   client_interface_options:
+#     DNS: 10.0.0.53
 # - name: user3
 #   allowed_ip: "10.213.213.50/30"
 #   publickey: "111111111111111111"
@@ -123,7 +138,9 @@ It will also download the client configs into the specified directory. Remaining
   vars:
     wireguard_clients_download_dir: /my_clients/
     wireguard_download_clients: true
-    wireguard_out_interface: ens5
+    # Interface of the default route, e.g. eth0 or ens5 (the real name, not an altname)
+    # Used by the iptables MASQUERADE rule on Ubuntu below. The Rocky Linux playbook (firewalld) does not use it.
+    wireguard_out_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
     wireguard_peers:
       - name: user1
         allowed_ip: "10.213.213.2"

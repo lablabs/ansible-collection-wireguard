@@ -4,6 +4,20 @@
   ansible.builtin.include_tasks: pre_check.yml
   when: run_publickey_pre_check | bool
 
+- name: Include client options check
+  ansible.builtin.include_tasks: check_client_options.yml
+
+# There are vars/ and tasks/install/ files for these distributions only
+- name: Check the distribution is supported
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution == 'Ubuntu' or (ansible_distribution == 'Rocky' and ansible_distribution_major_version | int >= 9)
+    fail_msg: >-
+      The distribution {{ ansible_distribution }} {{ ansible_distribution_version }} is not supported, the role supports Ubuntu
+      and Rocky Linux 9 and later only (other Enterprise Linux distributions such as AlmaLinux, RHEL, CentOS Stream or
+      Oracle Linux, and Rocky Linux 8, are not supported).
+    quiet: true
+
 - name: Include OS specific variables
   ansible.builtin.include_vars:
     file: "{{ lookup('first_found', possible_files) }}"
@@ -13,14 +27,17 @@
       - "vars/{{ ansible_distribution | lower }}.yml"
 
 - name: Include Linux distro specific tasks
-  ansible.builtin.include_tasks: "install/{{ ansible_distribution | lower }}.yml"
+  ansible.builtin.include_tasks: "{{ lookup('first_found', possible_files) }}"
+  vars:
+    possible_files:
+      - "tasks/install/{{ ansible_distribution | lower }}.yml"
 
 - name: Create required dirs
   ansible.builtin.file:
     path: "{{ item }}"
     owner: root
     group: systemd-network
-    mode: 0755
+    mode: '0755'
     state: directory
   loop:
     - "{{ wireguard_dir }}"

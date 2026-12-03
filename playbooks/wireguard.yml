@@ -5,14 +5,17 @@
   gather_facts: true
 
   roles:
-    - name: wireguard
+    - role: wireguard
 
   post_tasks:
+    # Debian family: iptables rules, saved by iptables-persistent
     - name: Install iptables
       ansible.builtin.package:
         name:
           - iptables
         state: present
+      when:
+        - ansible_os_family == "Debian"
 
     - name: Install iptables-persistent for Debian family
       ansible.builtin.package:
@@ -22,26 +25,75 @@
       when:
         - ansible_os_family == "Debian"
 
-    - name: Install iptables-persistent for Redhat family
-      ansible.builtin.package:
-        name:
-          - iptables-services
-        state: present
-      when:
-        - ansible_os_family == "RedHat"
-
     - name: Setup MASQUERADE for server access through vpn server
       ansible.builtin.iptables:
         chain: POSTROUTING
         jump: MASQUERADE
         table: nat
         source: "{{ wireguard_address }}"
-        out_interface: "{{ wireguard_out_interface }}"
+        # Defaults to the interface of the default route. Its real name is used, not an altname
+        # (an altname such as ens5 never matches, the rule is accepted but does nothing).
+        # Used on Ubuntu only, the Rocky Linux firewalld rule below does not use it.
+        out_interface: "{{ wireguard_out_interface | default(ansible_facts['default_ipv4']['interface']) }}"
+      when:
+        - ansible_os_family == "Debian"
 
+    # iptables-persistent loads /etc/iptables/rules.v4 after a reboot
     - name: Save current state of the firewall in system file
       community.general.iptables_state:
         state: saved
         path: /etc/iptables/rules.v4
+      when:
+        - ansible_os_family == "Debian"
+
+    # Redhat family: firewalld. It is the firewall of the distribution and it conflicts with iptables.service,
+    # so iptables-services would never start after a reboot. The rules are stored by firewalld itself (permanent).
+    - name: Install firewalld
+      ansible.builtin.package:
+        name: firewalld
+        state: present
+      when:
+        - ansible_os_family == "RedHat"
+
+    - name: Enable and start firewalld
+      ansible.builtin.service:
+        name: firewalld
+        enabled: true
+        state: started
+      when:
+        - ansible_os_family == "RedHat"
+
+    # The service is started, but the daemon needs a moment before it accepts changes
+    - name: Wait for firewalld to run
+      ansible.builtin.command: firewall-cmd --state
+      register: _firewalld_state
+      until: _firewalld_state.rc == 0
+      retries: 15
+      delay: 2
+      changed_when: false
+      when:
+        - ansible_os_family == "RedHat"
+
+    - name: Open the WireGuard port in firewalld
+      ansible.posix.firewalld:
+        port: "{{ wireguard_port }}/udp"
+        permanent: true
+        immediate: true
+        state: enabled
+      when:
+        - ansible_os_family == "RedHat"
+
+    # Masquerade only of the VPN source network (like -s on Ubuntu). The zone masquerade (masquerade: true)
+    # would masquerade all forwarded IPv4 traffic. A rich rule cannot match the out interface,
+    # so wireguard_out_interface has no effect here.
+    - name: Setup MASQUERADE for server access through vpn server in firewalld
+      ansible.posix.firewalld:
+        rich_rule: "rule family=ipv4 source address={{ wireguard_address }} masquerade"
+        permanent: true
+        immediate: true
+        state: enabled
+      when:
+        - ansible_os_family == "RedHat"
 
     - name: Setup ipv4 IP forward
       ansible.posix.sysctl:

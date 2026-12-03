@@ -1,6 +1,7 @@
 # Wireguard Server Ansible Collection
 
 [![Molecule test](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/molecule.yaml/badge.svg)](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/molecule.yaml)
+[![ansible-lint](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/lint.yml/badge.svg)](https://github.com/lablabs/ansible-collection-wireguard/actions/workflows/lint.yml)
 
 [<img src="https://lablabs.io/static/ll-logo.png" width=350px>](https://lablabs.io/)
 
@@ -9,24 +10,30 @@ Wireguard VPN Server Ansible Collection.
 This collection will:
 
 1. Prepare data disk and mount it to the defined mountpoint (playbook name `disk`)
-2. Run SSH and Linux OS haredning tasks  (playbook name `security`)
+2. Run SSH and Linux OS hardening tasks  (playbook name `security`)
 3. Install and configure fail2ban (playbook name `security`)
 4. Install and configure wireguard (playbook name `wireguard`)
 
 ## Supported (tested) Linux Distributions
 
-- Rocky Linux 8
-- Ubuntu 20.04 LTS
+- Ubuntu 26.04 LTS
+- Ubuntu 24.04 LTS
 - Ubuntu 22.04 LTS
+- Rocky Linux 10
+- Rocky Linux 9
+
+Other distributions are not supported, the role stops with an error. This includes the other Enterprise Linux distributions (AlmaLinux, RHEL, CentOS Stream, Oracle Linux) and Debian.
 
 ### Eventually supported but not tested
 
-- Debian 11 is supported but the system must use `systemd-networkd` networking service instead of `Network Manager`.
+- Ubuntu 20.04 LTS (end of standard support)
 
 ## How to run Ansible playbooks from this collection
 
+Requires `ansible-core` 2.11 or newer (see `meta/runtime.yml`; CI currently tests with the `ansible` 11.x package, i.e. `ansible-core` 2.18) and the `ansible.utils`, `ansible.posix` and `community.general` collections (included in the `ansible` package).
+
 First make sure your future destination host is up and running and you have an access to SSH Private Key file.
-Prepare the Python prerequisites for Ansible Roles in this Collecion:
+Prepare the Python prerequisites for Ansible Roles in this Collection:
 
 ```bash
 pip install -r requirements.txt
@@ -43,7 +50,7 @@ ansible-playbook lablabs.wireguard.wireguard -i <inventory> --private-key <priva
 By default all 3 playbooks target `all` hosts in the inventory. You can target specific host or group by using variable `target`:
 
 ```bash
-ansible-playbook lablabs.wireguard.wireguard -e taget=wireguard -i <inventory> --private-key <private key file>
+ansible-playbook lablabs.wireguard.wireguard -e target=wireguard -i <inventory> --private-key <private key file>
 ```
 
 You may want to create a playbook to run all 3 playbooks in one run:
@@ -62,9 +69,45 @@ You may want to create a playbook to run all 3 playbooks in one run:
   tags: wireguard
 ```
 
+## Custom client config options
+
+Extra options can be written into the generated client configs, globally and per peer. Options for the `[Interface]` and `[Peer]` sections are kept apart:
+
+```yaml
+wireguard_client_interface_options:   # [Interface]
+  MTU: 1380
+  DNS: [10.224.0.2, 1.1.1.1]
+wireguard_client_peer_options: {}     # [Peer]
+
+wireguard_peers:
+  - name: user1
+    allowed_ip: 10.213.213.2
+    publickey: "..."
+    client_interface_options:         # per peer, wins over the global value
+      DNS: 10.0.0.53
+      MTU: null                       # null drops the option for this peer
+```
+
+Lists are joined by `, `. See the [role README](roles/wireguard/README.md) for the full variable reference. Inputs are validated by `roles/wireguard/meta/argument_specs.yml`, so unknown keys in `wireguard_peers` items are rejected (supported: `name`, `allowed_ip`, `publickey`, `keepalive`, `client_interface_options`, `client_peer_options`) and `keepalive` must be an integer (`0` disables it).
+
 ## Ansible Roles in this collection
 
 [Wireguard README](roles/wireguard/README.md)
+
+## Development
+
+```bash
+python3 -m venv .venv && source .venv/bin/activate
+pip install -r requirements-dev.txt
+
+pre-commit run -a     # yamllint and other hooks
+ansible-lint          # same as the ansible-lint workflow, config in .ansible-lint
+molecule test         # needs Docker; select the OS with e.g. `image=ubuntu2204 molecule test`
+```
+
+Build the collection locally with `ansible-galaxy collection build`. Files that do not belong in the package are listed in `build_ignore` in `galaxy.yml`.
+
+Development tools in `requirements-dev.txt` are pinned and updated by Renovate (`renovate.json`).
 
 ## License
 

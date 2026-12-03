@@ -1,5 +1,0 @@
----
-_distro_packages:
-  - gnupg
-  - linux-headers-generic
-_repo_url: ""

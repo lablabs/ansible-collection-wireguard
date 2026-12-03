@@ -1,0 +1,42 @@
+---
+name: ansible-lint
+
+on:
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'roles/**'
+      - 'playbooks/**'
+      - 'molecule/**'
+      - 'meta/**'
+      - 'galaxy.yml'
+      - '.ansible-lint'
+      - '.yamllint'
+      - 'requirements*.txt'
+      - '.github/workflows/lint.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ansible-lint:
+    name: Run ansible-lint
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+
+      # Installed from requirements-dev.txt, so the ansible-core version is the same as in Molecule
+      - name: Install ansible-lint and Ansible
+        run: python -m pip install -r requirements-dev.txt
+
+      - name: Run ansible-lint
+        run: ansible-lint

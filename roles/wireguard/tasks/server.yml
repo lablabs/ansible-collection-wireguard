@@ -14,6 +14,7 @@
       umask 077 && wg genkey | tee {{ wireguard_privatekey_path }} | wg pubkey > {{ wireguard_publickey_path }}
     args:
       executable: /bin/bash
+    changed_when: true
     when:
       - not _priv_key.stat.exists
       - wireguard_restore_serverkeys_dir | length == 0
@@ -22,7 +23,8 @@
     ansible.builtin.copy:
       src: "{{ wireguard_restore_serverkeys_dir }}"
       dest: "{{ wireguard_dir }}"
-      mode: '0644'
+      mode: '0600'
+    diff: false
     when:
       - not _priv_key.stat.exists
       - wireguard_restore_serverkeys_dir | length > 0
@@ -36,6 +38,7 @@
     ansible.builtin.slurp:
       src: "{{ wireguard_privatekey_path }}"
     register: _privkey_value
+    no_log: true
 
   - name: Test if preshared key is already present
     ansible.builtin.stat:
@@ -45,21 +48,23 @@
   - name: Generate WireGuard preshared key
     ansible.builtin.shell: |
       set -o pipefail
-      umask 077 && wg genpsk | tee {{ wireguard_presharedkey_path }}
+      umask 077 && wg genpsk > {{ wireguard_presharedkey_path }}
     args:
       executable: /bin/bash
+    changed_when: true
     when: not _psk_key.stat.exists
 
   - name: Read presharedkey
     ansible.builtin.slurp:
       src: "{{ wireguard_presharedkey_path }}"
     register: _pskkey_value
+    no_log: true
 
 - name: Distribute keys
   ansible.builtin.copy:
     content: "{{ item.key }}"
     dest: "{{ item.dest }}"
-    mode: 0600
+    mode: '0600'
   no_log: true
   loop:
     - key: "{{ _pubkey_value.content | b64decode }}"
@@ -74,14 +79,19 @@
 - name: Create peers variable from template
   ansible.builtin.set_fact:
     peers: "{{ lookup('template', 'templates/peers.j2') | from_yaml }}"
+  no_log: true
 
 - name: Copy .netdev profiles
   ansible.builtin.template:
     src: "systemd-networkd.conf.j2"
     dest: "{{ wireguard_systemd_path }}/{{ wireguard_interface }}.netdev"
-    mode: 0644
+    # Contains the server private key and the preshared key, readable only by root and systemd-networkd
+    owner: root
+    group: systemd-network
+    mode: '0640'
   vars:
     systemd_config: "{{ wireguard_systemd_netdev + (peers | list) }}"
+  diff: false
   notify:
     - Reload systemd
     - Restart systemd-networkd
@@ -90,12 +100,20 @@
   ansible.builtin.template:
     src: "systemd-networkd.conf.j2"
     dest: "{{ wireguard_systemd_path }}/{{ wireguard_interface }}.network"
-    mode: 0644
+    mode: '0644'
   vars:
     systemd_config: "{{ wireguard_systemd_network }}"
   notify:
     - Reload systemd
     - Restart systemd-networkd
+
+# Ubuntu enables systemd-networkd on install. Rocky Linux (EPEL package, NetworkManager by default) does not,
+# so wg0 would be missing after a reboot.
+- name: Enable and start systemd-networkd
+  ansible.builtin.service:
+    name: systemd-networkd
+    enabled: true
+    state: started
 
 - name: Download server private key
   ansible.builtin.fetch:

@@ -4,7 +4,15 @@
   become: true
   gather_facts: true
 
+  pre_tasks:
+    # fail2ban is not in the Rocky Linux repositories, it comes from EPEL
+    - name: Install EPEL repository
+      ansible.builtin.dnf:
+        name: epel-release
+        update_cache: true
+      when: ansible_os_family == 'RedHat'
+
   roles:
-    - name: devsec.hardening.ssh_hardening
-    - name: devsec.hardening.os_hardening
-    - name: robertdebock.roles.fail2ban
+    - role: devsec.hardening.ssh_hardening
+    - role: devsec.hardening.os_hardening
+    - role: robertdebock.roles.fail2ban

@@ -29,9 +29,8 @@ wireguard_systemd_path: /etc/systemd/network
 wireguard_repo_url: "{{ _repo_url }}"
 wireguard_distro_packages: "{{ _distro_packages }}"
 
-wireguard_packages:
-  - wireguard-dkms
-  - wireguard-tools
+# Default depends on the distribution (vars/<distro>.yml), set wireguard_packages to override it.
+wireguard_packages: "{{ _wireguard_packages }}"
 
 # The default port WireGuard will listen if not specified otherwise.
 wireguard_port: 51820
@@ -47,7 +46,7 @@ wireguard_address: 10.213.213.0/24
 
 wireguard_server_ip: "{{ wireguard_address | ansible.utils.ipaddr('network') | ansible.utils.ipmath(1) }}"
 wireguard_subnetmask: "{{ wireguard_address | ansible.utils.ipaddr('prefix') }}"
-wireguard_peers_allowed_ips: "{{ ([(_wireguard_interface_addr | ansible.utils.ipaddr('network/prefix'))] + (wireguard_additional_routes | default([]))) | join(\", \") }}"
+wireguard_peers_allowed_ips: "{{ ([_wireguard_interface_addr | ansible.utils.ipaddr('network/prefix')] + (wireguard_additional_routes | default([]))) | join(\", \") }}"
 
 # This role works only with PrivateKeyFile/PresharedKeyFile.
 wireguard_systemd_netdev:
@@ -70,6 +69,24 @@ wireguard_systemd_network:
 
 wireguard_keepalive: 25
 
+# Custom options rendered into client configs (clients.conf.j2).
+# Keys are written as-is, lists are joined by ", ". A value of null removes the option.
+# Can be overridden/extended per peer via `client_interface_options` / `client_peer_options`
+# in `wireguard_peers` (per-peer values win over these global ones).
+# [Interface] section of the client config
+wireguard_client_interface_options: {}
+#  MTU: 1380
+#  DNS:
+#    - 10.224.0.2
+#    - 1.1.1.1
+# [Peer] section of the client config.
+# PersistentKeepalive is a special case, because it can also be set by `keepalive`.
+# For the client config the most specific one wins:
+#   wireguard_keepalive < wireguard_client_peer_options < peer `keepalive` < peer `client_peer_options`
+# The server only uses `keepalive` / wireguard_keepalive.
+wireguard_client_peer_options: {}
+#  PersistentKeepalive: 25
+
 # Additional IPs allowed to Wireguard
 # (Following list of IPs will be added to Wireguard AllowedIPs)
 wireguard_additional_routes: []
@@ -78,6 +95,11 @@ wireguard_peers: []
 # - name: user1
 #   allowed_ip: "10.213.213.2"
 #   publickey: "asdasdasdadsasdasd"
+#   client_interface_options:   # optional, merged over wireguard_client_interface_options
+#     DNS: 10.0.0.53
+#     MTU: null                 # null drops the global option for this peer
+#   client_peer_options:        # optional, merged over wireguard_client_peer_options
+#     PersistentKeepalive: 10
 # - name: user2
 #   allowed_ip: "10.213.213.3/32"
 #   publickey: "000000000000000000"

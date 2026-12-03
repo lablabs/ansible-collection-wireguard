@@ -3,11 +3,11 @@
   hosts: all
   pre_tasks:
     - name: Install Prereqs
-      package:
+      ansible.builtin.package:
         name: iproute
       when: ansible_os_family == 'RedHat'
     - name: Re-read network facts
-      setup:
+      ansible.builtin.setup:
         gather_subset:
           - '!all'
           - '!any'
@@ -25,14 +25,43 @@
       - 172.11.0.0/16
       - 172.22.0.0/20
       - 172.33.0.0/16
+    wireguard_client_interface_options:
+      MTU: 1380
+      DNS:
+        - 1.1.1.1
+        - 8.8.8.8
+    wireguard_client_peer_options:
+      PersistentKeepalive: 15
     wireguard_peers:
+      # user1: global options only (global PersistentKeepalive beats wireguard_keepalive)
       - name: user1
         allowed_ip: "10.213.213.2"
         publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+      # user2: peer keepalive beats the global PersistentKeepalive + per-peer DNS override
       - name: user2
         allowed_ip: "10.213.213.3/32"
         publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
         keepalive: 30
+        client_interface_options:
+          DNS: 10.0.0.53
+      # user3: global MTU dropped + per-peer keepalive
       - name: user3
         allowed_ip: "10.213.213.50/30"
         publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+        client_interface_options:
+          MTU: null
+        client_peer_options:
+          PersistentKeepalive: 10
+      # 42 (not quoted): YAML reads it as an int, it must keep its per-peer options too
+      - name: 42
+        allowed_ip: "10.213.213.42"
+        publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+        keepalive: 99
+        client_interface_options:
+          DNS: 10.0.0.42
+      # "007": a name that YAML would turn into a number must keep its per-peer options
+      - name: "007"
+        allowed_ip: "10.213.213.7"
+        publickey: "YXNhc21hc2Fhc3Npc2FzYXNhc2FzYXNhc2FzYXNhc3N=" # Fake Pub Key
+        client_interface_options:
+          DNS: 10.0.0.7

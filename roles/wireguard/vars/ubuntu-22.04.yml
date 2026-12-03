@@ -1,0 +1,9 @@
+---
+# Ubuntu 22.04 keeps wireguard-dkms, as before. Newer releases do not have it.
+_distro_packages:
+  - wireguard
+_repo_url: ""
+
+_wireguard_packages:
+  - wireguard-dkms
+  - wireguard-tools

@@ -21,11 +21,31 @@
   ansible.builtin.template:
     src: "clients.conf.j2"
     dest: "{{ wireguard_clients_dir }}/{{ item.WireGuardPeer.0 | json_query('FriendlyName') }}.conf"
-    mode: 0644
+    # Contains the preshared key shared by all peers
+    mode: '0600'
   vars:
     server_public_key: "{{ _pubkey_value['content'] | b64decode }}"
     preshared_key: "{{ _pskkey_value['content'] | b64decode }}"
+    # Definition of the current peer from wireguard_peers (carries per-peer client options).
+    # FriendlyName is always a string, but YAML reads an unquoted name like 42 as an int, so compare as strings.
+    _peer_def: "{{ wireguard_peers[(wireguard_peers | map(attribute='name') | map('string') | list).index(item.WireGuardPeer.0.FriendlyName)] }}"
+    # Precedence of client options: per-peer > global > role defaults
+    _client_interface_options: >-
+      {{ wireguard_client_interface_options
+         | combine(_peer_def.client_interface_options | default({})) }}
+    # Backward compatibility: PersistentKeepalive was always rendered from peer.keepalive / wireguard_keepalive,
+    # so it stays in the chain. Order, lowest to highest: wireguard_keepalive, global client_peer_options,
+    # peer.keepalive, per-peer client_peer_options (null drops the option).
+    _client_peer_options: >-
+      {{ {'PersistentKeepalive': wireguard_keepalive}
+         | combine(wireguard_client_peer_options,
+                   {'PersistentKeepalive': _peer_def.keepalive} if _peer_def.keepalive is defined else {},
+                   _peer_def.client_peer_options | default({})) }}
   loop: "{{ peers | list }}"
+  # Every item carries the shared preshared key (peers.j2) and so does the rendered config,
+  # so neither the loop item nor the diff may be printed (at any verbosity)
+  no_log: true
+  diff: false
   notify:
     - Restart systemd-networkd
 
