@@ -14,7 +14,7 @@
 
 - Numeric peer names (e.g. `"007"`, or an unquoted `42`) keep their per-peer client options.
 - Molecule workflow paths.
-- Files with keys are no longer world readable: the server `.netdev` is `root:systemd-network` `0640` and the client configs are `0600`.
+- Files with keys are no longer world readable: the server `.netdev` is `root:systemd-network` `0640`, the client configs and the keys restored with `wireguard_restore_serverkeys_dir` are `0600` (they were `0644`).
 - The preshared key is no longer printed in the Ansible output, not even with `-v` or `--diff`.
 - Public key pre-check uses a boolean condition.
 - `wireguard_packages` set by the user is used again, the distribution files no longer override it (they did on Ubuntu 24.04+ and Rocky Linux).
