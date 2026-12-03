@@ -19,7 +19,7 @@
 - Public key pre-check uses a boolean condition.
 - `wireguard_packages` set by the user is used again, the distribution files no longer override it (they did on Ubuntu 24.04+ and Rocky Linux).
 - `systemd-networkd` is enabled and started (it stayed off on Rocky Linux, so `wg0` was missing after a reboot).
-- On Rocky Linux the WireGuard port is opened and masquerade is enabled in firewalld (permanent), so they survive a reboot. `iptables-services` is not used there, because it conflicts with firewalld. Ubuntu keeps iptables-persistent.
+- On Rocky Linux the WireGuard port is opened and masquerade of `wireguard_address` is enabled in firewalld (permanent), so they survive a reboot. `iptables-services` is not used there, because it conflicts with firewalld. Ubuntu keeps iptables-persistent.
 - `fail2ban` install on Rocky Linux (EPEL is enabled in `playbooks/security.yml`).
 - MASQUERADE uses the default route interface unless `wireguard_out_interface` is set (an altname such as `ens5` never matched).
 
@@ -32,6 +32,7 @@
 - Tests run on ansible-core 2.18, CI actions pinned, tooling modernised.
 
 - **BREAKING:** `playbooks/wireguard.yml` enables and starts `firewalld` on Rocky Linux, so every port that the `public` zone does not allow (only `ssh`, `cockpit`, `dhcpv6-client` and `51820/udp`) is blocked, e.g. a listener on port 9100. Open other ports in `firewalld` yourself.
+- **BREAKING:** on Rocky Linux the masquerade is a `firewalld` rich rule limited to `wireguard_address`, and `wireguard_out_interface` has no effect there (Ubuntu uses it).
 
 ### Removed
 

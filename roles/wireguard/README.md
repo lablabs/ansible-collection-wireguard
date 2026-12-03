@@ -139,6 +139,7 @@ It will also download the client configs into the specified directory. Remaining
     wireguard_clients_download_dir: /my_clients/
     wireguard_download_clients: true
     # Interface of the default route, e.g. eth0 or ens5 (the real name, not an altname)
+    # Used by the iptables MASQUERADE rule on Ubuntu below. The Rocky Linux playbook (firewalld) does not use it.
     wireguard_out_interface: "{{ ansible_facts['default_ipv4']['interface'] }}"
     wireguard_peers:
       - name: user1

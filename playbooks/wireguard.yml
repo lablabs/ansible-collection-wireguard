@@ -33,6 +33,7 @@
         source: "{{ wireguard_address }}"
         # Defaults to the interface of the default route. Its real name is used, not an altname
         # (an altname such as ens5 never matches, the rule is accepted but does nothing).
+        # Used on Ubuntu only, the Rocky Linux firewalld rule below does not use it.
         out_interface: "{{ wireguard_out_interface | default(ansible_facts['default_ipv4']['interface']) }}"
       when:
         - ansible_os_family == "Debian"
@@ -82,10 +83,12 @@
       when:
         - ansible_os_family == "RedHat"
 
-    # Masquerade of the default zone (the traffic of wg0 is handled by the default zone, because wg0 is not in a zone)
+    # Masquerade only of the VPN source network (like -s on Ubuntu). The zone masquerade (masquerade: true)
+    # would masquerade all forwarded IPv4 traffic. A rich rule cannot match the out interface,
+    # so wireguard_out_interface has no effect here.
     - name: Setup MASQUERADE for server access through vpn server in firewalld
       ansible.posix.firewalld:
-        masquerade: true
+        rich_rule: "rule family=ipv4 source address={{ wireguard_address }} masquerade"
         permanent: true
         immediate: true
         state: enabled
