@@ -31,6 +31,8 @@
 - The built collection no longer contains development files (`build_ignore`).
 - Tests run on ansible-core 2.18, CI actions pinned, tooling modernised.
 
+- **BREAKING:** `playbooks/wireguard.yml` enables and starts `firewalld` on Rocky Linux, so every port that the `public` zone does not allow (only `ssh`, `cockpit`, `dhcpv6-client` and `51820/udp`) is blocked, e.g. a listener on port 9100. Open other ports in `firewalld` yourself.
+
 ### Removed
 
 - Ubuntu 20.04 from CI (the role still supports it, it is just not tested).
